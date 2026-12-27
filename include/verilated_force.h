@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstring>
 #include <type_traits>
 #include <vector>
 
@@ -177,7 +178,17 @@ private:
         const QData mask = static_cast<QData>(VL_MASK_Q(width));
         const int rhsWidth = entry.m_msb - entry.m_rhsLsb + 1;
         if (rhsWidth <= VL_QUADSIZE) {
-            const QData rhsVal = static_cast<QData>(*static_cast<const QData*>(entry.m_rhsDatap));
+            QData rhsVal;
+            if (rhsWidth <= VL_BYTESIZE) {
+                rhsVal = *static_cast<const CData*>(entry.m_rhsDatap);
+            } else if (rhsWidth <= VL_SHORTSIZE) {
+                rhsVal = *static_cast<const SData*>(entry.m_rhsDatap);
+            } else if (rhsWidth <= VL_IDATASIZE) {
+                rhsVal = *static_cast<const IData*>(entry.m_rhsDatap);
+            } else {
+                // May be a trimmed VlWide RHS, which is only aligned to EData
+                std::memcpy(&rhsVal, entry.m_rhsDatap, sizeof(rhsVal));
+            }
             return (rhsVal >> rhsLsb) & mask;
         }
 
